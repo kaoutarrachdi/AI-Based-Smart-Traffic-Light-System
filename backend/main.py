@@ -254,9 +254,7 @@ async def stop_simulation():
             task.cancel()
     spawn_task = control_task = emergency_task = None
     
-    # Reset intersection state
-    intersection.current_green = None
-    intersection.state = TrafficLightState.RED
+    # Reset intersection state — keep current_green set so control_cycle can restart cleanly
     for road in intersection.roads:
         intersection.road_light_states[road] = TrafficLightState.RED
         intersection.sensors[road].vehicle_count = 0
@@ -267,6 +265,12 @@ async def stop_simulation():
         'congestion_events': 0,
         'emergency_activations': 0
     }
+    intersection.skip_counter = {axis: 0 for axis in intersection.axes}
+    intersection.last_switch_time = 0
+    intersection.last_state = None
+    intersection.last_action = None
+    # Re-initialize to NS green so next start doesn't get stuck in RED+None deadlock
+    intersection._initialize_green_state()
 
     logger.info("🛑 Simulation stopped")
     return {"status": "stopped", "message": "Simulation stopped"}
